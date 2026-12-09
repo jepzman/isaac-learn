@@ -1,9 +1,12 @@
-import { getSettings, getWords, saveWord, put, getAll, uid } from './db.js';
+import { getSettings, getWords, saveWord, put, getAll, uid, getCoins } from './db.js';
 import { seedIfEmpty } from './seed.js';
 import { configureSpeech, say, sayParts, stop, chime } from './speech.js';
 import { writeOnBoard } from './whiteboard.js';
 import { h, picture, pages, releaseURLs, mount, CATEGORY_STYLE } from './ui.js';
 import { renderParent } from './parent.js';
+import { runRound } from './round.js';
+import { mathModule } from './modules/marble-math.js';
+import { runModule } from './modules/marble-run.js';
 
 const main = document.getElementById('screen');
 const bar = document.getElementById('aac-bar');
@@ -29,6 +32,8 @@ const SCREENS = {
   break: renderBreak,
   breakDo: renderBreakDo,
   done: renderDone,
+  math: (p) => runRound(roundContext(), mathModule, p),
+  patterns: (p) => runRound(roundContext(), runModule, p),
   parent: (p) =>
     renderParent(main, {
       ...p,
@@ -62,6 +67,11 @@ function back() {
   else go('home', {}, { push: false });
 }
 
+function roundContext() {
+  const token = state.token;
+  return { main, go, setHelp, isAlive: () => alive(token), settings: state.settings };
+}
+
 function setHelp(text, run) {
   state.help = { text, run };
 }
@@ -86,7 +96,7 @@ bar.addEventListener('click', (e) => {
   const kind = btn.dataset.aac;
   if (kind === 'break') {
     say('break');
-    if (state.screen !== 'break' && state.screen !== 'breakDo') go('break', { returnTo: state.screen === 'done' ? 'home' : state.screen, returnParams: state.params });
+    if (state.screen !== 'break' && state.screen !== 'breakDo') go('break', { returnTo: state.screen === 'done' ? 'home' : state.screen, returnParams: { ...state.params, resume: true } });
   } else if (kind === 'help') {
     const help = state.help || { text: 'Tap a picture.' };
     say(help.text);
@@ -108,6 +118,8 @@ function renderHome() {
   setHelp('Pick what to do.');
   const tile = (emoji, label, onclick, cls) =>
     h('button', { class: `tile target ${cls}`, onclick }, h('span', { class: 'tile-emoji' }, emoji), h('span', { class: 'tile-label' }, label));
+  const tileIcon = (icon, label, onclick, cls) =>
+    h('button', { class: `tile target ${cls}`, onclick }, icon, h('span', { class: 'tile-label' }, label));
 
   // Parent area: press and hold the lock for 2 seconds so it isn't opened by accident.
   let holdTimer;
@@ -131,14 +143,21 @@ function renderHome() {
     clearTimeout(holdTimer);
   }
 
-  mount(main, 
+  const coins = h('span', { class: 'coin-count' }, '…');
+  getCoins().then((n) => (coins.textContent = String(n)));
+
+  mount(main,
     lock,
+    h('div', { class: 'home-top' },
+      h('div', { class: 'coin-box', 'aria-label': 'Coins' }, h('span', { class: 'coin' }), coins),
+      h('button', { class: 'pill', onclick: () => go('wall') }, '🧱 Word Wall')),
     h(
       'div',
       { class: 'home-grid' },
       tile('✏️', 'Whiteboard', () => go('pick'), 'tile-board'),
       tile('📝', 'Today I…', () => go('sentence'), 'tile-sentence'),
-      tile('🧱', 'Word Wall', () => go('wall'), 'tile-wall')
+      tileIcon(mathModule.icon('tile-icon'), 'Marble Math', () => go('math'), 'tile-math'),
+      tileIcon(runModule.icon('tile-icon'), 'Marble Run', () => go('patterns'), 'tile-run')
     )
   );
 }
@@ -509,4 +528,4 @@ async function start() {
 start();
 
 // Exposed for tests.
-window.__app = { go, state, getAll };
+window.__app = { go, state, getAll, put };

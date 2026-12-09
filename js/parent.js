@@ -1,7 +1,15 @@
 // PIN-protected parent area: word editor (photo + voice), journal, settings, backup.
 import {
   get, put, del, getAll, getWords, saveWord, saveSettings, exportAll, importAll, CATEGORIES,
+  getProgress, saveProgress, getCoins,
 } from './db.js';
+import { LEVELS as MATH_LEVELS } from './modules/marble-math.js';
+import { LEVELS as RUN_LEVELS } from './modules/marble-run.js';
+
+const MODULES = [
+  { id: 'math', title: 'Marble Math', levels: MATH_LEVELS },
+  { id: 'patterns', title: 'Marble Run Patterns', levels: RUN_LEVELS },
+];
 import { say, voices, configureSpeech } from './speech.js';
 import { h, picture, releaseURLs, mount } from './ui.js';
 
@@ -94,6 +102,7 @@ async function pinGate() {
 function showTab(tab) {
   const tabs = [
     ['words', '🖼️ Words'],
+    ['learning', '🔵 Learning'],
     ['journal', '📓 Journal'],
     ['settings', '⚙️ Settings'],
     ['backup', '💾 Backup'],
@@ -107,7 +116,7 @@ function showTab(tab) {
         h('button', { class: 'btn', onclick: () => { unlocked = false; ctx.exit(); } }, '⬅ Back to app')),
       body)
   );
-  ({ words: wordsTab, journal: journalTab, settings: settingsTab, backup: backupTab }[tab])(body);
+  ({ words: wordsTab, learning: learningTab, journal: journalTab, settings: settingsTab, backup: backupTab }[tab])(body);
 }
 
 // ---------------------------------------------------------------------------
@@ -249,6 +258,60 @@ async function shrinkImage(file, max = 900) {
   } catch {
     return file;
   }
+}
+
+// ---------------------------------------------------------------------------
+// Learning: levels, round length, coins, recent rounds
+
+async function learningTab(body) {
+  const s = { ...ctx.settings };
+  const sections = [];
+  for (const m of MODULES) {
+    const prog = await getProgress(m.id);
+    const save = (patch) => saveProgress(m.id, Object.assign(prog, patch));
+    sections.push(h('section', {},
+      h('h3', {}, m.title),
+      h('label', {}, 'Level',
+        h('select', { onchange: (e) => save({ level: +e.target.value, goodRounds: 0 }) },
+          Object.entries(m.levels).map(([n, L]) => h('option', { value: n, selected: +n === prog.level }, `${n}. ${L.label}`)))),
+      h('label', { class: 'check' },
+        h('input', { type: 'checkbox', checked: prog.auto, onchange: (e) => save({ auto: e.target.checked }) }),
+        h('span', {}, ' Move up a level automatically', h('small', {}, ' — after 2 rounds in a row with 4 of 5 right first time')))));
+  }
+
+  const coins = h('b', {}, String(await getCoins()));
+  const sessions = (await getAll('sessions')).sort((a, b) => b.startedAt - a.startedAt).slice(0, 15);
+  const fmt = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  const titles = Object.fromEntries(MODULES.map((m) => [m.id, m.title]));
+
+  mount(body,
+    h('div', { class: 'settings' },
+      ...sections,
+      h('section', {},
+        h('h3', {}, 'Rounds and coins'),
+        h('label', {}, 'Questions per round (then a movement break)',
+          h('select', {
+            onchange: async (e) => {
+              s.roundLength = +e.target.value;
+              await saveSettings(s);
+              ctx.onSettings(s);
+            },
+          }, [3, 4, 5, 6, 8].map((n) => h('option', { value: n, selected: n === (s.roundLength || 5) }, String(n))))),
+        h('div', { class: 'row' }, h('span', {}, 'Coins: '), coins,
+          h('button', { class: 'btn', onclick: async () => {
+            if (!confirm('Reset coins to 0?')) return;
+            await put('kv', 0, 'coins');
+            coins.textContent = '0';
+          } }, 'Reset')))),
+    h('section', { class: 'plist' },
+      h('h3', {}, 'Recent rounds'),
+      sessions.length
+        ? sessions.map((r) => h('div', { class: 'prow' },
+            h('span', { class: 'prow-date' }, fmt.format(r.startedAt)),
+            h('span', { class: 'prow-text' }, `${titles[r.module] || r.module} · level ${r.level}`),
+            h('span', { class: 'prow-meta' }, `${r.firstTry}/${r.items} right first time`)))
+        : h('p', { class: 'hint' }, 'Finished Marble Math and Marble Run rounds will appear here.'))
+  );
 }
 
 // ---------------------------------------------------------------------------

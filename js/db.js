@@ -2,7 +2,7 @@
 // settings) lives on the phone so the app works fully offline.
 
 const DB_NAME = 'isaac-learn';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 
 let dbPromise;
 
@@ -21,6 +21,14 @@ function open() {
       }
       if (!db.objectStoreNames.contains('kv')) {
         db.createObjectStore('kv');
+      }
+      // v2: activity rounds and each answer in them (for the progress view).
+      if (!db.objectStoreNames.contains('sessions')) {
+        db.createObjectStore('sessions', { keyPath: 'id' });
+      }
+      if (!db.objectStoreNames.contains('attempts')) {
+        const a = db.createObjectStore('attempts', { keyPath: 'id' });
+        a.createIndex('sessionId', 'sessionId');
       }
     };
     req.onsuccess = () => resolve(req.result);
@@ -76,6 +84,7 @@ export const DEFAULT_SETTINGS = {
   reduceMotion: false,
   calmTheme: false,
   learnerName: 'Isaac',
+  roundLength: 5, // items per activity round before the movement break
 };
 
 export async function getSettings() {
@@ -114,6 +123,32 @@ export async function saveWord(word) {
   return w;
 }
 
+// ---- coins and levels --------------------------------------------------------
+
+export async function getCoins() {
+  return (await get('kv', 'coins')) || 0;
+}
+
+export async function addCoins(n) {
+  const total = (await getCoins()) + n;
+  await put('kv', total, 'coins');
+  return total;
+}
+
+export const DEFAULT_PROGRESS = { level: 1, goodRounds: 0, auto: true };
+
+/** Per-module level state: { level, goodRounds, auto }. */
+export async function getProgress(module) {
+  const all = (await get('kv', 'progress')) || {};
+  return { ...DEFAULT_PROGRESS, ...(all[module] || {}) };
+}
+
+export async function saveProgress(module, progress) {
+  const all = (await get('kv', 'progress')) || {};
+  all[module] = progress;
+  await put('kv', all, 'progress');
+}
+
 // ---- backup -----------------------------------------------------------------
 
 function blobToDataURL(blob) {
@@ -146,6 +181,10 @@ export async function exportAll() {
     settings: await getSettings(),
     words: out,
     sentences: await getAll('sentences'),
+    sessions: await getAll('sessions'),
+    attempts: await getAll('attempts'),
+    coins: await getCoins(),
+    progress: (await get('kv', 'progress')) || {},
   };
 }
 
@@ -161,5 +200,11 @@ export async function importAll(data) {
     });
   }
   for (const s of data.sentences || []) await put('sentences', s);
+  await clear('sessions');
+  await clear('attempts');
+  for (const s of data.sessions || []) await put('sessions', s);
+  for (const a of data.attempts || []) await put('attempts', a);
+  if (typeof data.coins === 'number') await put('kv', data.coins, 'coins');
+  if (data.progress) await put('kv', data.progress, 'progress');
   if (data.settings) await saveSettings(data.settings);
 }

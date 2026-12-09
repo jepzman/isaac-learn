@@ -15,7 +15,21 @@ The plan lives in the "Learning Companion App Plan" doc. This repo builds it pha
 | **Parent area** | Press and hold the faint 🔒 at the top left for 2 seconds, then enter the PIN (created on first use). Add words with a camera or gallery photo and an optional recorded voice; view his journal; sound, voice, speed, reduced-motion and calm-color settings; backup and restore. |
 | **Offline** | A service worker caches the app; words, photos, voices and sentences are stored in IndexedDB on the phone. |
 
-Errorless by design: there are no wrong answers, buzzers or timers in Phase 1.
+There are no wrong answers, buzzers or timers in Phase 1.
+
+## Phase 2: Marble Math + Marble Run Patterns (done)
+
+| Feature | What it does |
+|---|---|
+| **Marble Math** | Match amounts, watch marbles drop into a cup while counting aloud and tap the number, pick the cup with more or fewer, pour two cups together to add, and drag marbles into a cup to build a number. |
+| **Marble Run Patterns** | Finish a colored marble track (AB, AAB, ABB, ABC, AABB) by dragging or tapping the next marble; the marbles roll away when it's done. The top level fills the whole last part of the track. |
+| **Rounds** | Each activity is a short round (5 questions by default), then a movement break. A **First → Then** strip at the top shows the activity, progress dots and the break that comes next. |
+| **Errorless** | A wrong tap only wiggles, then the right answer glows. If he waits 12 seconds, or presses help, the answer glows too. |
+| **Coins** | One coin per answer, flying into the coin jar shown on the home screen. (Reward scenes to spend them on come in Phase 4.) |
+| **Levels** | 5 levels per module, following the plan's match → recognize → choose (2, 3, 4) → build progression. He moves up after 2 rounds in a row with at least 4 of 5 right first time; parents can set the level or turn this off. |
+| **Parent "Learning" tab** | Levels, auto level-up, questions per round, coins, and recent rounds with how many were right first time. Every answer is logged for the Phase 5 progress view. |
+
+If he takes a break in the middle of a round, he comes back to the same question.
 
 ### Decisions on the plan's open questions (easy to change)
 
@@ -52,7 +66,10 @@ css/app.css           landscape-first styles, calm theme, reduced motion
 js/app.js             child screens and navigation
 js/whiteboard.js      SVG marker-writing animation
 js/speech.js          recorded voice or text-to-speech, chimes
-js/parent.js          PIN, word editor, journal, settings, backup
+js/parent.js          PIN, word editor, learning levels, journal, settings, backup
+js/round.js           shared round engine: First → Then strip, errorless choices, hints, coins, levels
+js/marbles.js         marble, cup and marble-run visuals; drag-and-drop helper
+js/modules/           Marble Math and Marble Run Patterns
 js/db.js              IndexedDB storage and backup format
 js/seed.js            starter words
 sw.js                 offline cache
@@ -62,7 +79,7 @@ tests/smoke.mjs       end-to-end test on an 800×360 landscape phone viewport
 ## Roadmap
 
 1. ~~Magic Whiteboard + Word Wall~~
-2. Marble Math + Marble Run Patterns, with coins and movement breaks after each activity
+2. ~~Marble Math + Marble Run Patterns, with coins and movement breaks after each activity~~
 3. Reading Runner
 4. Quick Cook + Hotel Check-in
 5. Parent dashboard + sync (Cloudflare Workers, D1, R2)

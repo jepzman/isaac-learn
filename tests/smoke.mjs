@@ -25,7 +25,7 @@ const check = (cond, msg) => {
 try {
   await page.goto(`http://localhost:${port}/`);
   await page.waitForSelector('.home-grid');
-  check((await page.locator('.tile').count()) === 3, 'home shows 3 big tiles');
+  check((await page.locator('.tile').count()) === 4, 'home shows 4 big tiles');
   check(await page.locator('[data-aac=break]').isVisible(), 'break button always visible');
   await shot('01-home');
 
@@ -87,6 +87,75 @@ try {
   await page.waitForSelector('.done');
   await shot('10-done');
 
+  // ---- Phase 2: Marble Math and Marble Run rounds
+  // Plays a round the way a helper would: uses the help button to find the answer.
+  const playUntil = async (doneSelector, maxMs = 150000) => {
+    const end = Date.now() + maxMs;
+    while (Date.now() < end) {
+      if (await page.locator(doneSelector).count()) return true;
+      if (await page.locator('.glow').count()) await page.locator('.glow').first().click();
+      else if (await page.locator('.marble-bag').count()) await page.locator('.marble-bag').click();
+      else if (await page.locator('.pour-btn').count()) await page.locator('.pour-btn').click();
+      else if (await page.locator('.stage .choice-btn, .stage .tray-marble').count()) await page.click('[data-aac=help]');
+      await page.waitForTimeout(350);
+    }
+    return false;
+  };
+
+  await page.evaluate(() => window.__app.go('home'));
+  await page.click('.tile-math');
+  await page.waitForSelector('.ft-strip');
+  check(await page.locator('.ft-then:has-text("break")').count() === 1, 'First → Then strip shows the break');
+  await page.waitForSelector('.stage .choice-btn, .marble-bag, .pour-btn', { timeout: 20000 });
+  await shot('15-math-item');
+  // A wrong tap only wiggles, then the right answer glows.
+  const wrongBtn = page.locator('.stage .choice-btn:not(.glow)');
+  if (await page.locator('.stage .choice-btn').count() > 1) {
+    await page.click('[data-aac=help]');
+    await page.waitForSelector('.glow');
+    await page.locator('.stage .choice-btn:not(.glow)').first().click();
+    check(await page.locator('.stage .nudge').count() === 1, 'wrong answer gets a gentle nudge');
+    await page.locator('.glow').first().click();
+  }
+  check(await playUntil('.finish'), 'Marble Math round finished');
+  await page.waitForTimeout(1500);
+  await shot('16-math-finish');
+  const mathSessions = await page.evaluate(() => window.__app.getAll('sessions'));
+  check(mathSessions.length === 1 && mathSessions[0].items === 5, 'round saved with 5 items');
+  const attempts = await page.evaluate(() => window.__app.getAll('attempts'));
+  check(attempts.length === 5 && attempts.some((a) => !a.correct), 'each answer logged, with the helped one marked');
+  await page.click('.finish .tile-break');
+  await page.waitForSelector('.screen-break');
+  check(true, 'round ends with a movement break');
+
+  // Marble Run: resume the round after a break taken in the middle
+  await page.evaluate(() => window.__app.go('patterns'));
+  await page.waitForSelector('.track');
+  await shot('17-run-item');
+  // Drag the right marble onto the track.
+  await page.click('[data-aac=help]');
+  await page.waitForSelector('.glow');
+  const from = await page.locator('.glow').boundingBox();
+  const to = await page.locator('.track').boundingBox();
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(from.x + 40, from.y - 30, { steps: 5 });
+  await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 10 });
+  await page.mouse.up();
+  await page.waitForSelector('.ft-dots span.on', { timeout: 10000 });
+  check(true, 'dragging a marble onto the track works');
+  await page.click('[data-aac=break]');
+  await page.click('.choice:has-text("Stretch")');
+  await page.waitForSelector('.break-do button:not([hidden])', { timeout: 20000 });
+  await page.click('.break-do button');
+  await page.waitForSelector('.track');
+  check(await page.locator('.ft-dots span.on').count() === 1, 'round resumes where it left off after a break');
+  check(await playUntil('.finish'), 'Marble Run round finished');
+  await page.waitForTimeout(1200);
+  await shot('18-run-finish');
+  const coins = await page.evaluate(() => window.__app.state && document.querySelector('.coin-count').textContent);
+  check(+coins === 10, `coins counted (${coins})`);
+
   // Parent area: create PIN, add a word
   await page.evaluate(() => window.__app.go('parent'));
   for (const d of '12341234') await page.click(`.pin-key:text-is("${d}")`);
@@ -102,6 +171,9 @@ try {
   await page.click('.parent-tabs button:has-text("Journal")');
   await page.waitForSelector('.prow-text');
   await shot('13-parent-journal');
+  await page.click('.parent-tabs button:has-text("Learning")');
+  await page.waitForSelector('.prow-meta');
+  await shot('15b-parent-learning');
   await page.click('.parent-tabs button:has-text("Settings")');
   await shot('14-parent-settings');
   await page.click('text=⬅ Back to app');

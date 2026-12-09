@@ -104,3 +104,63 @@ export function chime(kind = 'soft') {
     /* audio not available */
   }
 }
+
+/** Glassy marble "clack" (one, or a quick run of them for rolling). */
+export function clack(count = 1, spacing = 0.09) {
+  if (!settings.sound) return;
+  try {
+    ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+    for (let i = 0; i < count; i++) {
+      const t = ctx.currentTime + i * spacing;
+      const f = 1900 + Math.random() * 900;
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = 'triangle';
+      o.frequency.setValueAtTime(f, t);
+      o.frequency.exponentialRampToValueAtTime(f * 0.7, t + 0.06);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.12 * settings.volume, t + 0.004);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.08);
+      o.connect(g).connect(ctx.destination);
+      o.start(t);
+      o.stop(t + 0.1);
+    }
+  } catch {
+    /* audio not available */
+  }
+}
+
+/** Bright two-note "coin" ding. */
+export function coinSound() {
+  if (!settings.sound) return;
+  try {
+    ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+    [987.77, 1318.51].forEach((f, i) => {
+      const t = ctx.currentTime + i * 0.08;
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = 'square';
+      o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.05 * settings.volume, t + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.25);
+      o.connect(g).connect(ctx.destination);
+      o.start(t);
+      o.stop(t + 0.3);
+    });
+  } catch {
+    /* audio not available */
+  }
+}
+
+export const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/** Count aloud from 1 to n, calling onEach(i) as each number is said. */
+export async function countAloud(n, onEach, { gap = 650, alive = () => true } = {}) {
+  for (let i = 1; i <= n; i++) {
+    if (!alive()) return false;
+    onEach && onEach(i);
+    await Promise.all([say(String(i)), wait(gap)]);
+  }
+  return alive();
+}
