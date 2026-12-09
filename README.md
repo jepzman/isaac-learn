@@ -31,6 +31,22 @@ There are no wrong answers, buzzers or timers in Phase 1.
 
 If he takes a break in the middle of a round, he comes back to the same question.
 
+## Phase 3: Reading Runner (done)
+
+His own race car (an original design, number 9) drives down a road with 2 to 4 lanes. A gate with a sign in each lane rolls in, then **the road stops and waits**: there are no timers. He taps a lane, or swipes up or down, and the car moves there. The right lane: the car drives through the sign, the word is read aloud, and he collects a coin. The wrong lane: the sign wiggles, the car comes back, and the right sign glows.
+
+| Level | Target → lane signs |
+|---|---|
+| 1 | Picture → same picture (2 lanes) |
+| 2 | Picture → word (2 lanes) |
+| 3 | Picture → word, and dots → numbers 1–5 (3 lanes) |
+| 4 | Picture → word, and dots → numbers to 10 (4 lanes) |
+| 5 | **Read the word** → find the picture (3 lanes) |
+
+Words come from his Word Wall (words he has written on the whiteboard come first; until he has 4 of those, any active word is used). The target word is **not** said aloud before he answers, so he has to read it; it's said once he gets there. Every answer is logged per word (`read:Kidzoona`) for the Phase 5 "accuracy per word" view. A round ends with the car crossing a checkered finish line, then the movement break.
+
+Home still has 4 big tiles: Marble Math and Marble Run are now together under **Marbles**.
+
 ### Decisions on the plan's open questions (easy to change)
 
 - **Language:** English only for now. Word text is whatever the parent types, so Filipino words work too.
@@ -69,7 +85,7 @@ js/speech.js          recorded voice or text-to-speech, chimes
 js/parent.js          PIN, word editor, learning levels, journal, settings, backup
 js/round.js           shared round engine: First → Then strip, errorless choices, hints, coins, levels
 js/marbles.js         marble, cup and marble-run visuals; drag-and-drop helper
-js/modules/           Marble Math and Marble Run Patterns
+js/modules/           Marble Math, Marble Run Patterns, Reading Runner
 js/db.js              IndexedDB storage and backup format
 js/seed.js            starter words
 sw.js                 offline cache
@@ -80,6 +96,6 @@ tests/smoke.mjs       end-to-end test on an 800×360 landscape phone viewport
 
 1. ~~Magic Whiteboard + Word Wall~~
 2. ~~Marble Math + Marble Run Patterns, with coins and movement breaks after each activity~~
-3. Reading Runner
+3. ~~Reading Runner~~
 4. Quick Cook + Hotel Check-in
 5. Parent dashboard + sync (Cloudflare Workers, D1, R2)

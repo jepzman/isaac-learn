@@ -139,6 +139,8 @@ button {
 .pill { padding: 8px 16px; border-radius: 999px; background: #fff; border: 2px solid var(--board-edge); font-weight: 800; font-size: 17px; }
 .tile-math { background: #e2dcff; }
 .tile-run { background: #d6f3e4; }
+.tile-runner { background: #ffe0e6; }
+.home-grid.two { grid-template-columns: repeat(2, minmax(0, 280px)); justify-content: center; }
 .tile-break { background: var(--break); }
 .tile-label { text-align: center; line-height: 1.1; }
 
@@ -526,6 +528,99 @@ button {
 .run-marble { position: absolute; left: 0; top: 0; --size: 22px; offset-rotate: 0deg; offset-anchor: center; animation: run 3.2s cubic-bezier(0.4, 0, 0.9, 0.7) both; }
 @keyframes run { from { offset-distance: 0%; } to { offset-distance: 100%; } }
 .screen-math .finish .tile, .screen-patterns .finish .tile { margin-top: 4px; }
+
+/* ---- Reading Runner ---------------------------------------------------- */
+
+.screen-runner { padding-top: 8px; }
+.car svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.car .wheel { transform-box: view-box; }
+.icon-car { width: clamp(90px, 15vw, 140px); height: clamp(45px, 7.5vw, 70px); }
+.ft-icon.icon-car { width: 44px; height: 22px; }
+
+.stage-runner { align-items: stretch; justify-content: stretch; }
+.rr { flex: 1; display: flex; gap: 12px; min-height: 0; width: 100%; }
+.rr-target { flex: 0 0 auto; width: clamp(110px, 18vw, 160px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+.rr-target small { font-weight: 800; color: var(--muted); text-transform: uppercase; font-size: 12px; }
+.rr-target-box { width: 100%; aspect-ratio: 1; background: #fff; border: 3px dashed var(--primary); border-radius: var(--radius); display: flex; align-items: center; justify-content: center; padding: 8px; overflow: hidden; }
+.rr-target-box .pic { width: 100%; height: 100%; }
+.rr-target-box .group-grid.flow { width: 100%; }
+.rr-target-box .group-grid .marble { --size: 24px; }
+.rr-target-box .group-grid:not(.flow) { grid-template-columns: repeat(3, 26px); grid-template-rows: repeat(3, 26px); }
+
+.road {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  border-radius: 18px;
+  overflow: hidden;
+  background:
+    linear-gradient(#7bc96f, #7bc96f) top / 100% 8px no-repeat,
+    linear-gradient(#7bc96f, #7bc96f) bottom / 100% 8px no-repeat,
+    #4a5262;
+  touch-action: none;
+}
+.lane { position: absolute; left: 0; right: 0; cursor: pointer; }
+.lane + .lane::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -2px;
+  height: 4px;
+  background: repeating-linear-gradient(90deg, #f5f5f5 0 34px, transparent 34px 64px);
+}
+.road.moving .lane + .lane::before { animation: dashes 0.45s linear infinite; }
+@keyframes dashes { to { background-position: -64px 0; } }
+body.reduce-motion .road.moving .lane + .lane::before { animation: none; }
+
+.gate { position: absolute; right: 14px; top: 0; bottom: 0; display: flex; align-items: center; transition: transform 1.3s cubic-bezier(0.2, 0.7, 0.3, 1); }
+.gate.incoming { transform: translateX(110%); }
+.sign {
+  height: calc(100% - 10px);
+  max-height: 96px;
+  width: clamp(96px, 19vw, 160px);
+  padding: 4px 8px;
+  background: #fff;
+  border: 3px solid #1d2433;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.3);
+}
+.sign .numeral { font-size: clamp(28px, 7vh, 48px); }
+.sign-word { font-size: clamp(22px, 6vh, 36px); font-weight: 900; white-space: nowrap; color: var(--ink); }
+.sign-word.long { font-size: clamp(18px, 4.6vh, 28px); }
+.rr-target-box .sign-word { white-space: normal; text-align: center; font-size: clamp(22px, 4vw, 34px); }
+.sign .pic.sign-pic { width: auto; height: 100%; aspect-ratio: 1; font-size: clamp(30px, 8vh, 54px); }
+.sign.hit { animation: hit 0.6s ease-in forwards; }
+@keyframes hit { 40% { transform: scale(1.15); } to { transform: scale(0.2) translateY(-40px); opacity: 0; } }
+
+.runner-car {
+  position: absolute;
+  left: 12px;
+  width: clamp(90px, 16vw, 128px);
+  height: clamp(45px, 8vw, 64px);
+  transform: translateY(-50%);
+  transition: top 0.35s ease-in-out, left 0.7s ease-in;
+  z-index: 2;
+  pointer-events: none;
+}
+.road:not(.moving) .runner-car { animation: idle 0.5s ease-in-out infinite alternate; }
+@keyframes idle { to { transform: translateY(calc(-50% - 2px)); } }
+.road.moving .runner-car .wheel { animation: spin 0.3s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.runner-car.drive { left: calc(100% - 150px); }
+
+.finish-line { position: relative; width: 300px; height: 90px; overflow: hidden; }
+.flag-strip {
+  position: absolute; left: 60%; top: 0; bottom: 0; width: 24px;
+  background: conic-gradient(#1d2433 25%, #fff 0 50%, #1d2433 0 75%, #fff 0) 0 0 / 12px 12px;
+}
+.finish-car { position: absolute; bottom: 4px; width: 120px; height: 60px; animation: cross 2.2s ease-in-out both; }
+.finish-car .wheel { animation: spin 0.3s linear infinite; }
+.finish-line.still .finish-car { animation: none; left: 70%; }
+@keyframes cross { from { left: -130px; } to { left: 310px; } }
 
 /* ---- Help pulse --------------------------------------------------------- */
 

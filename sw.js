@@ -1,7 +1,7 @@
 // Offline support: the app shell is cached on install. Words, photos and
 // voices live in IndexedDB, so the whole app works with no connection.
 // Bump VERSION whenever any file below changes.
-const VERSION = 'v2';
+const VERSION = 'v3';
 const CACHE = `isaac-learn-${VERSION}`;
 const SHELL = [
   './',
@@ -14,6 +14,7 @@ const SHELL = [
   './js/round.js',
   './js/modules/marble-math.js',
   './js/modules/marble-run.js',
+  './js/modules/reading-runner.js',
   './js/parent.js',
   './js/seed.js',
   './js/speech.js',

@@ -96,7 +96,7 @@ try {
       if (await page.locator('.glow').count()) await page.locator('.glow').first().click();
       else if (await page.locator('.marble-bag').count()) await page.locator('.marble-bag').click();
       else if (await page.locator('.pour-btn').count()) await page.locator('.pour-btn').click();
-      else if (await page.locator('.stage .choice-btn, .stage .tray-marble').count()) await page.click('[data-aac=help]');
+      else if (await page.locator('.stage .choice-btn, .stage .tray-marble, .stage .sign').count()) await page.click('[data-aac=help]');
       await page.waitForTimeout(350);
     }
     return false;
@@ -104,6 +104,9 @@ try {
 
   await page.evaluate(() => window.__app.go('home'));
   await page.click('.tile-math');
+  await page.waitForSelector('.screen-marbles');
+  check(await page.locator('.screen-marbles .tile').count() === 2, 'Marbles menu offers Marble Math and Marble Run');
+  await page.click('.screen-marbles .tile-math');
   await page.waitForSelector('.ft-strip');
   check(await page.locator('.ft-then:has-text("break")').count() === 1, 'First → Then strip shows the break');
   await page.waitForSelector('.stage .choice-btn, .marble-bag, .pour-btn', { timeout: 20000 });
@@ -155,6 +158,24 @@ try {
   await shot('18-run-finish');
   const coins = await page.evaluate(() => window.__app.state && document.querySelector('.coin-count').textContent);
   check(+coins === 10, `coins counted (${coins})`);
+
+  // ---- Phase 3: Reading Runner
+  await page.evaluate(() => window.__app.go('home'));
+  await page.click('.tile-runner');
+  await page.waitForSelector('.road:not(.moving)', { timeout: 10000 });
+  await shot('19-runner-item');
+  check(await page.locator('.lane').count() === 2, 'level 1 has 2 lanes');
+  // Drive into the wrong lane: the sign wiggles, then the right one glows.
+  await page.click('[data-aac=help]');
+  await page.waitForSelector('.sign.glow');
+  await page.locator('.lane:not(:has(.glow))').first().click();
+  await page.waitForSelector('.sign.nudge');
+  check(true, 'wrong lane gets a gentle nudge');
+  check(await playUntil('.finish'), 'Reading Runner round finished');
+  await page.waitForTimeout(1200);
+  await shot('20-runner-finish');
+  const runnerAttempts = (await page.evaluate(() => window.__app.getAll('attempts'))).filter((a) => a.module === 'runner');
+  check(runnerAttempts.length === 5 && runnerAttempts.every((a) => a.item.startsWith('read:')), 'runner answers logged per word');
 
   // Parent area: create PIN, add a word
   await page.evaluate(() => window.__app.go('parent'));

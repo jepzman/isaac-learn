@@ -13,7 +13,7 @@ export const LEVELS = {
 };
 
 /** The answer plus nearby distractors, shuffled. */
-function numberOptions(answer, k, max) {
+export function numberOptions(answer, k, max) {
   const near = shuffle(
     Array.from({ length: max }, (_, i) => i + 1).filter((x) => x !== answer)
   ).sort((a, b) => Math.abs(a - answer) - Math.abs(b - answer));

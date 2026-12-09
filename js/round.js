@@ -11,9 +11,12 @@ let active = null; // the round in progress (survives a break in the middle)
 
 /**
  * ctx: { main, go, setHelp, isAlive, settings }
- * mod: { id, title, icon(), levels, makeItem(level, index, previous), renderItem(stage, item, api), celebrate?(el) }
+ * mod: { id, title, icon(), levels, makeItem(level, index, previous), renderItem(stage, item, api),
+ *        prepare?() (async, before the round), celebrate?(el) }
  */
 export async function runRound(ctx, mod, params = {}) {
+  if (mod.prepare) await mod.prepare(); // e.g. load Word Wall words
+  if (!ctx.isAlive()) return;
   const resume = params.resume && active && active.module === mod.id && !active.finished;
   if (!resume) {
     const prog = await getProgress(mod.id);

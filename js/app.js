@@ -7,6 +7,7 @@ import { renderParent } from './parent.js';
 import { runRound } from './round.js';
 import { mathModule } from './modules/marble-math.js';
 import { runModule } from './modules/marble-run.js';
+import { runnerModule } from './modules/reading-runner.js';
 
 const main = document.getElementById('screen');
 const bar = document.getElementById('aac-bar');
@@ -34,6 +35,8 @@ const SCREENS = {
   done: renderDone,
   math: (p) => runRound(roundContext(), mathModule, p),
   patterns: (p) => runRound(roundContext(), runModule, p),
+  runner: (p) => runRound(roundContext(), runnerModule, p),
+  marbles: renderMarbles,
   parent: (p) =>
     renderParent(main, {
       ...p,
@@ -156,10 +159,21 @@ function renderHome() {
       { class: 'home-grid' },
       tile('✏️', 'Whiteboard', () => go('pick'), 'tile-board'),
       tile('📝', 'Today I…', () => go('sentence'), 'tile-sentence'),
-      tileIcon(mathModule.icon('tile-icon'), 'Marble Math', () => go('math'), 'tile-math'),
-      tileIcon(runModule.icon('tile-icon'), 'Marble Run', () => go('patterns'), 'tile-run')
+      tileIcon(mathModule.icon('tile-icon'), 'Marbles', () => go('marbles'), 'tile-math'),
+      tileIcon(runnerModule.icon('tile-icon'), 'Reading Runner', () => go('runner'), 'tile-runner')
     )
   );
+}
+
+// Marbles: Marble Math or Marble Run (keeps home at 4 big choices)
+function renderMarbles() {
+  setHelp('Pick a marble game.');
+  const tile = (mod, label, screen, cls) =>
+    h('button', { class: `tile target ${cls}`, onclick: () => go(screen) }, mod.icon('tile-icon'), h('span', { class: 'tile-label' }, label));
+  mount(main,
+    h('div', { class: 'home-grid two' },
+      tile(mathModule, 'Marble Math', 'math', 'tile-math'),
+      tile(runModule, 'Marble Run', 'patterns', 'tile-run')));
 }
 
 // ---------------------------------------------------------------------------

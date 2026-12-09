@@ -164,3 +164,29 @@ export async function countAloud(n, onEach, { gap = 650, alive = () => true } = 
   }
   return alive();
 }
+
+/** A soft little engine "vroom" (no sound files). */
+export function vroom(duration = 0.7) {
+  if (!settings.sound) return;
+  try {
+    ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+    const t = ctx.currentTime;
+    const o = ctx.createOscillator();
+    const f = ctx.createBiquadFilter();
+    const g = ctx.createGain();
+    o.type = 'sawtooth';
+    o.frequency.setValueAtTime(70, t);
+    o.frequency.exponentialRampToValueAtTime(150, t + duration * 0.6);
+    o.frequency.exponentialRampToValueAtTime(90, t + duration);
+    f.type = 'lowpass';
+    f.frequency.value = 500;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(0.07 * settings.volume, t + 0.08);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+    o.connect(f).connect(g).connect(ctx.destination);
+    o.start(t);
+    o.stop(t + duration + 0.05);
+  } catch {
+    /* audio not available */
+  }
+}

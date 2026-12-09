@@ -5,10 +5,12 @@ import {
 } from './db.js';
 import { LEVELS as MATH_LEVELS } from './modules/marble-math.js';
 import { LEVELS as RUN_LEVELS } from './modules/marble-run.js';
+import { LEVELS as RUNNER_LEVELS } from './modules/reading-runner.js';
 
 const MODULES = [
   { id: 'math', title: 'Marble Math', levels: MATH_LEVELS },
   { id: 'patterns', title: 'Marble Run Patterns', levels: RUN_LEVELS },
+  { id: 'runner', title: 'Reading Runner', levels: RUNNER_LEVELS },
 ];
 import { say, voices, configureSpeech } from './speech.js';
 import { h, picture, releaseURLs, mount } from './ui.js';
@@ -310,7 +312,7 @@ async function learningTab(body) {
             h('span', { class: 'prow-date' }, fmt.format(r.startedAt)),
             h('span', { class: 'prow-text' }, `${titles[r.module] || r.module} · level ${r.level}`),
             h('span', { class: 'prow-meta' }, `${r.firstTry}/${r.items} right first time`)))
-        : h('p', { class: 'hint' }, 'Finished Marble Math and Marble Run rounds will appear here.'))
+        : h('p', { class: 'hint' }, 'Finished Marble Math, Marble Run and Reading Runner rounds will appear here.'))
   );
 }
 
