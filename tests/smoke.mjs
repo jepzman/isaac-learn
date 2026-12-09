@@ -93,10 +93,12 @@ try {
     const end = Date.now() + maxMs;
     while (Date.now() < end) {
       if (await page.locator(doneSelector).count()) return true;
-      if (await page.locator('.glow').count()) await page.locator('.glow').first().click();
-      else if (await page.locator('.marble-bag').count()) await page.locator('.marble-bag').click();
-      else if (await page.locator('.pour-btn').count()) await page.locator('.pour-btn').click();
-      else if (await page.locator('.stage .choice-btn, .stage .tray-marble, .stage .sign').count()) await page.click('[data-aac=help]');
+      // Short timeouts: the next question can replace an element mid-click.
+      const tap = (sel) => page.locator(sel).first().click({ timeout: 1500 }).catch(() => {});
+      if (await page.locator('.glow').count()) await tap('.glow');
+      else if (await page.locator('.marble-bag').count()) await tap('.marble-bag');
+      else if (await page.locator('.pour-btn').count()) await tap('.pour-btn');
+      else if (await page.locator('.stage .choice-btn, .stage .tray-marble, .stage .sign').count()) await tap('[data-aac=help]');
       await page.waitForTimeout(350);
     }
     return false;
@@ -118,7 +120,6 @@ try {
     await page.waitForSelector('.glow');
     await page.locator('.stage .choice-btn:not(.glow)').first().click();
     check(await page.locator('.stage .nudge').count() === 1, 'wrong answer gets a gentle nudge');
-    await page.locator('.glow').first().click();
   }
   check(await playUntil('.finish'), 'Marble Math round finished');
   await page.waitForTimeout(1500);

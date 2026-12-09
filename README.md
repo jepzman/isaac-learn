@@ -72,7 +72,12 @@ A PWA has to be served over HTTPS to install. Any static host works, for example
 
 Then on the Android phone, open the URL in Chrome, choose **⋮ → Add to Home screen / Install app**, and open it from the home screen. It starts full-screen in landscape and works with no connection after the first load.
 
-When you change any app file, bump `VERSION` in `sw.js` so phones pick up the update.
+Updates reach the phone the next time the app is opened online: the service worker always tries the network first (falling back to the cached copy when offline or after 4 seconds). When adding a new file, add it to `SHELL` in `sw.js` so it works offline.
+
+### If the app shows a blank or "not starting" screen
+
+- **"Almost ready"**: an older copy of the app (a Chrome tab, or the installed app in Recent apps) is holding the on-phone database during an upgrade. Close it and the screen continues by itself.
+- **"Isaac Learn is not starting"** (after 8 seconds): tap **Try again**; if that doesn't help, **Repair** clears the app's cached files and reloads. Words, photos and progress are kept.
 
 ## Project layout
 

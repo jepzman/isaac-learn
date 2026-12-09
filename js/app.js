@@ -1,4 +1,4 @@
-import { getSettings, getWords, saveWord, put, getAll, uid, getCoins } from './db.js';
+import { getSettings, getWords, saveWord, put, getAll, uid, getCoins, onDatabaseEvents } from './db.js';
 import { seedIfEmpty } from './seed.js';
 import { configureSpeech, say, sayParts, stop, chime } from './speech.js';
 import { writeOnBoard } from './whiteboard.js';
@@ -523,13 +523,39 @@ function renderDone() {
 // ---------------------------------------------------------------------------
 // Start
 
-async function start() {
-  await seedIfEmpty();
-  applySettings(await getSettings());
-  go('home', {}, { push: false });
+/** A calm full-screen notice for grown-ups when the app can't start normally. */
+function notice(title, text) {
+  document.body.dataset.ready = 'notice';
+  bar.hidden = true;
+  main.className = 'screen screen-notice';
+  main.replaceChildren(
+    h('div', { class: 'notice' },
+      h('div', { class: 'notice-emoji' }, '🛠️'),
+      h('h1', {}, title),
+      h('p', {}, text),
+      h('button', { class: 'btn primary', onclick: () => location.reload() }, 'Try again')));
+}
 
+async function start() {
+  // Register first, so a fixed version can always reach the phone.
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+  onDatabaseEvents({
+    blocked: () => notice('Almost ready',
+      'An older copy of Isaac Learn is still open (a Chrome tab or the app in Recent apps). ' +
+      'Close it, and this screen will continue by itself.'),
+    // A newer version opened somewhere: reload to get it too.
+    versionchange: () => location.reload(),
+  });
+  try {
+    await seedIfEmpty();
+    applySettings(await getSettings());
+    go('home', {}, { push: false });
+    document.body.dataset.ready = '1';
+  } catch (err) {
+    notice('Something went wrong', `The app could not start: ${err && err.message ? err.message : err}`);
+    return;
   }
   // Keep the in-app back gesture/button from leaving the app abruptly.
   history.pushState(null, '', location.href);

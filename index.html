@@ -22,5 +22,31 @@
   </div>
   <div id="rotate-hint" aria-hidden="true"><div>📱↻</div><p>Turn the phone sideways</p></div>
   <script type="module" src="js/app.js"></script>
+  <script>
+    // Safety net: if the app hasn't started after a few seconds (a file failed
+    // to load, an old cached copy, ...), show a way out instead of a blank screen.
+    // "Repair" clears the app's cached files only; words, photos and progress stay.
+    setTimeout(function () {
+      if (document.body.dataset.ready) return;
+      var box = document.createElement('div');
+      box.className = 'boot-fail';
+      box.innerHTML = '<div style="font-size:48px">🛠️</div><h1>Isaac Learn is not starting</h1>' +
+        '<p>Close other copies of the app, then try again. If it still does not start, tap Repair. ' +
+        'Words, photos and progress are kept.</p>' +
+        '<p><button id="boot-retry">Try again</button> <button id="boot-repair">Repair</button></p>';
+      document.body.appendChild(box);
+      document.getElementById('boot-retry').onclick = function () { location.reload(); };
+      document.getElementById('boot-repair').onclick = function () {
+        var jobs = [];
+        if (navigator.serviceWorker) jobs.push(navigator.serviceWorker.getRegistrations().then(function (rs) {
+          return Promise.all(rs.map(function (r) { return r.unregister(); }));
+        }));
+        if (window.caches) jobs.push(caches.keys().then(function (ks) {
+          return Promise.all(ks.map(function (k) { return caches.delete(k); }));
+        }));
+        Promise.all(jobs).then(function () { location.reload(); }, function () { location.reload(); });
+      };
+    }, 8000);
+  </script>
 </body>
 </html>

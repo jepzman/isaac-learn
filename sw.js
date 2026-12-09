@@ -1,8 +1,9 @@
-// Offline support: the app shell is cached on install. Words, photos and
-// voices live in IndexedDB, so the whole app works with no connection.
-// Bump VERSION whenever any file below changes.
-const VERSION = 'v3';
+// Offline support. Network first: when online he always gets the newest
+// version (no stale or half-updated app); when offline, or the network is
+// slow, the cached copy is used. Words, photos and voices live in IndexedDB.
+const VERSION = 'v4';
 const CACHE = `isaac-learn-${VERSION}`;
+const NETWORK_TIMEOUT_MS = 4000;
 const SHELL = [
   './',
   './index.html',
@@ -26,7 +27,14 @@ const SHELL = [
 ];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  e.waitUntil(
+    caches.open(CACHE)
+      .then((c) => Promise.all(SHELL.map((url) =>
+        // One missing file must not stop the whole install.
+        fetch(url, { cache: 'no-cache' }).then((res) => res.ok && !res.redirected && c.put(url, res)).catch(() => {})
+      )))
+      .then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener('activate', (e) => {
@@ -37,16 +45,35 @@ self.addEventListener('activate', (e) => {
   );
 });
 
-// Cache first, falling back to the network (and to the app shell for navigations).
-self.addEventListener('fetch', (e) => {
-  if (e.request.method !== 'GET') return;
-  e.respondWith(
-    caches.match(e.request, { ignoreSearch: true }).then(
-      (hit) =>
-        hit ||
-        fetch(e.request).catch(() =>
-          e.request.mode === 'navigate' ? caches.match('./index.html') : Response.error()
-        )
-    )
+function fromCache(req) {
+  return caches.match(req, { ignoreSearch: true }).then(
+    (hit) => hit || (req.mode === 'navigate' ? caches.match('./') : undefined)
   );
+}
+
+self.addEventListener('fetch', (e) => {
+  const req = e.request;
+  if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+
+  e.respondWith(new Promise((resolve) => {
+    let settled = false;
+    const finish = (res) => { if (!settled && res) { settled = true; resolve(res); } };
+
+    const network = fetch(req).then((res) => {
+      if (res.ok && res.type === 'basic' && !res.redirected) {
+        const copy = res.clone();
+        caches.open(CACHE).then((c) => c.put(req, copy));
+      }
+      return res;
+    });
+
+    // Slow network: fall back to the cached copy after a few seconds.
+    const timer = setTimeout(() => fromCache(req).then(finish), NETWORK_TIMEOUT_MS);
+    network
+      .then((res) => { clearTimeout(timer); finish(res); })
+      .catch(() => {
+        clearTimeout(timer);
+        fromCache(req).then((hit) => finish(hit || Response.error()));
+      });
+  }));
 });

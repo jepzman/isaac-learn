@@ -5,6 +5,17 @@ const DB_NAME = 'isaac-learn';
 const DB_VERSION = 2;
 
 let dbPromise;
+const listeners = { blocked: () => {}, versionchange: () => {} };
+
+/**
+ * blocked: an older copy of the app (another tab, or the installed app) is
+ *   holding the database open, so this newer version can't upgrade it yet.
+ * versionchange: a newer copy wants to upgrade; we close our connection.
+ */
+export function onDatabaseEvents({ blocked, versionchange }) {
+  if (blocked) listeners.blocked = blocked;
+  if (versionchange) listeners.versionchange = versionchange;
+}
 
 function open() {
   if (dbPromise) return dbPromise;
@@ -31,8 +42,21 @@ function open() {
         a.createIndex('sessionId', 'sessionId');
       }
     };
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
+    req.onblocked = () => listeners.blocked();
+    req.onsuccess = () => {
+      const db = req.result;
+      // Never hold up a newer version of the app: step aside and let it upgrade.
+      db.onversionchange = () => {
+        db.close();
+        dbPromise = null;
+        listeners.versionchange();
+      };
+      resolve(db);
+    };
+    req.onerror = () => {
+      dbPromise = null;
+      reject(req.error);
+    };
   });
   return dbPromise;
 }
