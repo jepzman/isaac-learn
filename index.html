@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#2f6fde">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>Isaac Learn</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <div id="app">
+    <main id="screen" class="screen"></main>
+    <nav id="aac-bar" aria-label="Break, help, done">
+      <button class="aac aac-break" data-aac="break"><span>🎈</span>break</button>
+      <button class="aac aac-help" data-aac="help"><span>🙋</span>help</button>
+      <button class="aac aac-done" data-aac="done"><span>✅</span>done</button>
+    </nav>
+  </div>
+  <div id="rotate-hint" aria-hidden="true"><div>📱↻</div><p>Turn the phone sideways</p></div>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

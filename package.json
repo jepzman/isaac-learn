@@ -1,0 +1,12 @@
+{
+  "name": "isaac-learn",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Offline learning companion PWA: Magic Whiteboard and Word Wall.",
+  "scripts": {
+    "start": "node scripts/serve.mjs 8080",
+    "icons": "node scripts/make-icons.mjs",
+    "test": "node tests/smoke.mjs"
+  }
+}
